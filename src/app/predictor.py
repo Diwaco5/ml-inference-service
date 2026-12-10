@@ -1,25 +1,30 @@
 import io
 import joblib
+import pandas as pd
 from google.cloud import storage
-from src.app.schemas import PredictRequest, PredictResponse
+from src.app.schemas import PredictRequest, PredictResponse, PumpStatus
 
-
-# 1. Download the .joblib file from GCS into memory
 def load_model_from_gcs(bucket_name: str, blob_name: str):
     client = storage.Client()
     bucket = client.bucket(bucket_name)
     blob = bucket.blob(blob_name)
-
-    # Download bytes directly into memory (no messy temp files needed)
     model_bytes = blob.download_as_bytes()
-    model = joblib.load(io.BytesIO(model_bytes))
-    return model
+    return joblib.load(io.BytesIO(model_bytes))
 
-
-# 2. Turn the request into a 2D list and run model.predict()
 def make_prediction(model, request: PredictRequest) -> PredictResponse:
-    # Scikit-learn models expect a 2D list: [[feature_1, feature_2]]
-    features = [[request.feature_1, request.feature_2]]
-    raw_prediction = model.predict(features)[0]
+    # Build a 1-row DataFrame with the exact column names used during training
+    input_df = pd.DataFrame([{
+        "pressure_psi": request.pressure_psi,
+        "temperature_f": request.temperature_f,
+        "flow_rate_gpm": request.flow_rate_gpm,
+        "vibration_mm_s": request.vibration_mm_s,
+    }])
 
-    return PredictResponse(prediction=float(raw_prediction))
+    # Get probability of failure (class 1)
+    failure_prob = float(model.predict_proba(input_df)[0][1])
+    status = PumpStatus.FAILURE_RISK if failure_prob >= 0.5 else PumpStatus.NORMAL
+
+    return PredictResponse(
+        status=status,
+        failure_probability=round(failure_prob, 4),
+    )

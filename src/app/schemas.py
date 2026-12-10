@@ -1,22 +1,25 @@
+from enum import StrEnum
 from pydantic import BaseModel, Field
 
+class PumpStatus(StrEnum):
+    NORMAL = "Normal"
+    FAILURE_RISK = "Failure Risk"
 
-# 1. What the user sends to /predict
+# 1. Sensor readings sent to /predict
 class PredictRequest(BaseModel):
-    feature_1: float = Field(..., description="First input feature (e.g., pressure)")
-    feature_2: float = Field(..., description="Second input feature (e.g., temperature)")
+    pressure_psi: float = Field(..., gt=0, description="Discharge pressure in PSI")
+    temperature_f: float = Field(..., description="Fluid temperature in Fahrenheit")
+    flow_rate_gpm: float = Field(..., ge=0, description="Flow rate in gallons per minute")
+    vibration_mm_s: float = Field(..., ge=0, description="Motor vibration in mm/s")
 
-
-# 2. What your API sends back from /predict
+# 2. Clear engineering prediction returned by /predict
 class PredictResponse(BaseModel):
-    prediction: float
+    status: PumpStatus
+    failure_probability: float
 
-
-# 3. What the user sends to /predict/batch (a list of items)
+# 3. Batch request and response
 class BatchPredictRequest(BaseModel):
     items: list[PredictRequest]
 
-
-# 4. What your API sends back from /predict/batch
 class BatchPredictResponse(BaseModel):
     predictions: list[PredictResponse]
