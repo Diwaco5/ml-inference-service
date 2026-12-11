@@ -1,6 +1,10 @@
 # Centrifugal Pump Failure Prediction API (FastAPI + GCS + Cloud Run)
 
 A containerized, low-latency machine learning inference microservice built with **FastAPI**, **Pydantic**, and **Scikit-learn**. It predicts centrifugal pump failure risk from real-time process sensor readings (`pressure_psi`, `temperature_f`, `flow_rate_gpm`, `vibration_mm_s`) while decoupling model storage (**Google Cloud Storage**) from stateless serverless compute (**Google Cloud Run**).
+## Live Deployment (Google Cloud Run)
+* **Interactive API Docs (Swagger UI):** https://run.app
+* **Health Check:** https://run.app
+* **Demo API Key:** `demo-pump-key` (click **Authorize** in Swagger UI to test `/predict`)
 
 ## System Architecture
 
